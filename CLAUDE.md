@@ -1,0 +1,51 @@
+# GymTracker — project context for Claude
+
+Auto-logs every gym visit (date, start, end, duration) to a dedicated Google **Gym**
+calendar + a Google Sheet. Michael adds workout details manually in the event notes.
+
+## Why this design
+Michael goes to **the gym**, which has **NO public API** (it's a white-label
+member app), so we can't hook the check-in. The trigger is instead the **iPhone
+geofence** (Arrive = start, Leave = end) — more reliable than the API would've been.
+Michael still taps into the gym normally; that is not the software trigger.
+
+## Architecture
+iPhone Shortcuts geofence (Arrive/Leave personal automations, Ask-Before-Running OFF)
+→ POST `{action:start|end, secret}` to a **Google Apps Script web app** (bound to the
+Sheet, runs as Michael's account = native Calendar+Sheets, free, always-on, no
+OAuth/API keys) → creates/updates the Gym calendar event + writes the Sheet row.
+
+## Files
+- `Code.gs` — the whole Apps Script web app (`doPost` start/end, secret check, dedup on
+  re-entry, stale-session auto-close, <12 min discard deletes the event). `initSetup()`
+  creates calendar+tab; `selfTest()` simulates a visit. CONFIG block at top.
+- `SETUP.md` — Google side: paste `Code.gs`, run `initSetup`, deploy as Web app
+  (Execute as Me / Anyone), copy `/exec` URL.
+- `shortcuts.md` — exact click-by-click for the 2 Shortcuts (Gym Arrive/Leave) + 2
+  geofence automations.
+- `NEXT_STEPS.md` — the running checklist.
+- `test_webhook.ps1` — PowerShell tester that POSTs start/end to the deployed URL.
+- `README.md` — overview + the gym no-API rationale.
+
+## Locked decisions
+iPhone (iOS Shortcuts), Google Calendar, fully-automatic geofence (no taps), calendar +
+data log (Sheet). Dedicated "Gym" calendar (not primary). Defaults:
+`MIN_DURATION_MIN=12` (drive-by filter), `EVENT_TITLE="🏋️ Gym"`,
+`MAX_OPEN_HOURS=4`, `TIMEZONE=America/New_York`.
+
+## Status (2026-06-12)
+- **Part A (Google backend): DONE** — Michael set up the Apps Script + Google Sheet.
+  (Still confirm the Web app is *deployed* and the `/exec` URL is copied — needed for the
+  iPhone shortcuts in Part C.)
+- **Parts B & C (iPhone geofence + Shortcuts): TODO** — to be done on the MacBook/iPhone
+  per `shortcuts.md`. This is the remaining work.
+- Not yet end-to-end tested from the phone.
+
+## Gotchas
+- **PowerShell 5.1 + non-ASCII:** the Write tool writes UTF-8 without BOM, which PS 5.1
+  misreads → keep `.ps1` files **ASCII-only**. (`Code.gs` may keep em-dash/emoji since
+  it's pasted into the browser Apps Script editor, not read by PS.)
+- iOS geofence triggers lag **1-3 min**; Shortcuts needs **"Always"** location permission.
+- Web app "Who has access: **Anyone**" is required (the phone calls it unauthenticated);
+  the `SECRET` in the POST body is the only guard.
+- Re-deploy via **Manage deployments ▸ New version** to keep the same `/exec` URL.
