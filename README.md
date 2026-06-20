@@ -55,3 +55,29 @@ See **SETUP.md**. In brief:
 - Brief stops near the gym are filtered out by a **12-minute minimum** (tunable).
 - Geofence flapping and missed "leave" triggers are handled server-side (dedup +
   stale-session cleanup).
+
+## FAQ
+
+**How often does GymTracker ping my phone or use data while I'm at the gym?**
+It doesn't. GymTracker is **event-driven, not polling** — there is no loop that checks
+your location on an interval. The whole system fires exactly **two tiny network
+requests per visit**: one `POST` when you cross the geofence on **arrive**, and one when
+you cross it on **leave**. Each is a ~60-byte JSON body, so a full visit costs a fraction
+of a kilobyte. During your actual workout, **nothing runs** — no network calls, no GPS.
+
+**Could it be draining my battery or weakening my signal during my workout?**
+No. iOS geofencing uses OS-level **region monitoring**, which detects boundary crossings
+via cell-tower and Wi-Fi transitions — **not** continuous GPS — and is designed by Apple
+to be near-zero power. While you're inside the gym, the geofence is dormant. Signal/battery
+fade inside a gym is almost always **the building itself**: concrete and steel attenuate
+cellular signal, and your phone ramps up its transmit power to compensate, which drains
+the battery. That happens regardless of whether GymTracker is installed. (Wi-Fi calling
+can help if your gym has Wi-Fi.)
+
+**Is there anything to tune to reduce pings?**
+There's no polling interval to lower because there is no polling. The only real-world
+extra calls come from **geofence "flapping"** if you linger right at the edge of the
+radius — and those are harmless (the backend dedups duplicate starts as `already_open`).
+To minimize even those, tune the **iOS automation**, not the code: use a sensible
+**radius (~100–150 m)** and optionally restrict the **Time Range** to your gym hours
+(see `shortcuts.md`).
