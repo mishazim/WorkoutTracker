@@ -26,8 +26,8 @@ phone's geofence is the trigger. You keep tapping into the gym exactly as you do
 
 ### 2. Set your secret (optional but recommended)
 
-At the top of `Code.gs`, `CONFIG.SECRET` is pre-filled with a working random value.
-You can keep it, or change it to your own string. **Whatever it is, you'll paste the
+At the top of `Code.gs`, `CONFIG.SECRET` is a placeholder (`gt_REPLACE_ME`). **Change
+it to your own random string** before deploying. **Whatever it is, you'll paste the
 same value into the iPhone Shortcut later.**
 
 ### 3. Initialize + authorize

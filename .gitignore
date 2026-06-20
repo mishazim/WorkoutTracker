@@ -11,3 +11,6 @@ Desktop.ini
 # Local notes / scratch
 *.local
 scratch/
+
+# Local secret (real webhook secret kept out of the repo)
+secret.local.txt

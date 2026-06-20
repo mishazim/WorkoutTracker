@@ -22,7 +22,7 @@
 
 const CONFIG = {
   // CHANGE this to your own random string and use the SAME value in the iOS
-  // Shortcut. A pre-generated default is provided so it works out of the box.
+  // Shortcut. This placeholder must be replaced with a real secret before use.
   SECRET: 'gt_REPLACE_ME',
 
   CALENDAR_NAME: 'Gym',          // dedicated calendar; auto-created if missing
