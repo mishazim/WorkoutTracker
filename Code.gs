@@ -1,5 +1,5 @@
 /**
- * GymTracker — automatic gym session logger.
+ * WorkoutTracker — automatic gym session logger.
  *
  * A Google Apps Script web app, bound to a Google Sheet, that an iPhone geofence
  * automation calls when you arrive at / leave the gym. It runs as YOUR Google
@@ -11,6 +11,10 @@
  *   POST { "action": "end",   "secret": "..." }  -> sets the event's end time,
  *        computes duration, finalizes the row. Visits shorter than
  *        MIN_DURATION_MIN are discarded (drive-by / geofence false start).
+ *
+ * Calendar times are rounded to the nearest 15 minutes (Google Calendar's native
+ * snap increment) so events land cleanly on the grid; the Sheet keeps the exact
+ * geofence-fired timestamps for accurate duration tracking.
  *
  * Why no the gym integration: the gym has no public API (white-label
  * member app), so the iPhone geofence is the trigger. You still tap into
@@ -33,6 +37,7 @@ const CONFIG = {
   MIN_DURATION_MIN: 12,          // shorter visits are treated as false starts
   MAX_OPEN_HOURS: 4,             // an open session older than this is abandoned
   TENTATIVE_LEN_MIN: 60,         // placeholder event length until "end" arrives
+  CAL_SNAP_MIN: 15,              // calendar start/end times are rounded to this grid
 };
 
 const HEADERS = [
@@ -43,16 +48,16 @@ const HEADERS = [
 const COL = { ID: 1, DATE: 2, DAY: 3, START: 4, END: 5, DUR: 6, STATUS: 7, EVENT: 8, NOTES: 9 };
 
 const DESC_IN_PROGRESS =
-  'Auto-started by GymTracker. Add your workout details here.\n\nStatus: in progress…';
+  'Auto-started by WorkoutTracker. Add your workout details here.\n\nStatus: in progress…';
 function descDone_(durMin) {
-  return 'Auto-logged by GymTracker. Add your workout details here.\n\nDuration: ' +
+  return 'Auto-logged by WorkoutTracker. Add your workout details here.\n\nDuration: ' +
     durMin + ' min.';
 }
 
 // --- HTTP entry points -----------------------------------------------------
 
 function doGet() {
-  return json_({ ok: true, service: 'GymTracker', message: 'running' });
+  return json_({ ok: true, service: 'WorkoutTracker', message: 'running' });
 }
 
 function doPost(e) {
@@ -93,8 +98,9 @@ function handleStart_(now) {
     });
   }
 
-  var tentEnd = new Date(now.getTime() + CONFIG.TENTATIVE_LEN_MIN * 60000);
-  var ev = cal.createEvent(CONFIG.EVENT_TITLE, now, tentEnd, { description: DESC_IN_PROGRESS });
+  var calStart = roundToNearest15_(now);
+  var tentEnd = new Date(calStart.getTime() + CONFIG.TENTATIVE_LEN_MIN * 60000);
+  var ev = cal.createEvent(CONFIG.EVENT_TITLE, calStart, tentEnd, { description: DESC_IN_PROGRESS });
 
   sheet.appendRow([
     fmtId_(now), fmtDate_(now), fmtDay_(now), now, '', '', 'OPEN', ev.getId(), '',
@@ -132,7 +138,10 @@ function handleEnd_(now) {
   }
 
   if (ev) {
-    ev.setTime(start, now);
+    var calStart = roundToNearest15_(start);
+    var calEnd = roundToNearest15_(now);
+    if (calEnd <= calStart) calEnd = new Date(calStart.getTime() + CONFIG.CAL_SNAP_MIN * 60000);
+    ev.setTime(calStart, calEnd);
     ev.setDescription(descDone_(durMin));
   }
   setRow_(sheet, open.rowIndex, { end: now, duration: durMin, status: 'LOGGED' });
@@ -161,7 +170,7 @@ function getCalendar_() {
   var cals = CalendarApp.getCalendarsByName(CONFIG.CALENDAR_NAME);
   if (cals && cals.length) return cals[0];
   return CalendarApp.createCalendar(CONFIG.CALENDAR_NAME, {
-    summary: 'Auto-tracked gym sessions (GymTracker)',
+    summary: 'Auto-tracked gym sessions (WorkoutTracker)',
     color: CalendarApp.Color.GREEN,
   });
 }
@@ -201,6 +210,12 @@ function safeGetEvent_(cal, id) {
 // --- Formatting ------------------------------------------------------------
 
 function toDate_(v) { return (v instanceof Date) ? v : new Date(v); }
+// Rounds a Date to the nearest CONFIG.CAL_SNAP_MIN increment (calendar display only;
+// duration/status math elsewhere always uses the exact, unrounded timestamps).
+function roundToNearest15_(d) {
+  var stepMs = CONFIG.CAL_SNAP_MIN * 60000;
+  return new Date(Math.round(d.getTime() / stepMs) * stepMs);
+}
 function fmtId_(d) { return Utilities.formatDate(d, CONFIG.TIMEZONE, 'yyyyMMdd-HHmmss'); }
 function fmtDate_(d) { return Utilities.formatDate(d, CONFIG.TIMEZONE, 'yyyy-MM-dd'); }
 function fmtDay_(d) { return Utilities.formatDate(d, CONFIG.TIMEZONE, 'EEEE'); }

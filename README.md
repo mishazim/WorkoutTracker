@@ -1,4 +1,4 @@
-# GymTracker
+# WorkoutTracker
 
 > Automatically log every gym visit to a dedicated Google **Gym** calendar (and a
 > Google Sheet) — start, end, and duration — with zero taps. Add your workout
@@ -27,7 +27,7 @@ native Calendar + Sheets access.
 the gym has **no public API** — its member app is a white-label member
 product with no developer hooks, and even its own visit counter is unreliable. So the
 phone's geofence is the trigger instead. You keep tapping into the gym exactly as you
-do today; GymTracker just runs alongside it. The geofence also naturally handles the
+do today; WorkoutTracker just runs alongside it. The geofence also naturally handles the
 *leave* detection you wanted for ending the session.
 
 ## What's in here
@@ -52,14 +52,17 @@ See **SETUP.md**. In brief:
 ## Reliability notes
 
 - iOS geofence triggers can lag **1-3 min**; the session uses the actual fire time.
+- Calendar start/end times are **rounded to the nearest 15 minutes** so events land
+  cleanly on Google Calendar's native grid; the Sheet keeps the exact fire times, and
+  the 12-minute filter below is computed from those exact times, not the rounded ones.
 - Brief stops near the gym are filtered out by a **12-minute minimum** (tunable).
 - Geofence flapping and missed "leave" triggers are handled server-side (dedup +
   stale-session cleanup).
 
 ## FAQ
 
-**How often does GymTracker ping my phone or use data while I'm at the gym?**
-It doesn't. GymTracker is **event-driven, not polling** — there is no loop that checks
+**How often does WorkoutTracker ping my phone or use data while I'm at the gym?**
+It doesn't. WorkoutTracker is **event-driven, not polling** — there is no loop that checks
 your location on an interval. The whole system fires exactly **two tiny network
 requests per visit**: one `POST` when you cross the geofence on **arrive**, and one when
 you cross it on **leave**. Each is a ~60-byte JSON body, so a full visit costs a fraction
@@ -71,7 +74,7 @@ via cell-tower and Wi-Fi transitions — **not** continuous GPS — and is desig
 to be near-zero power. While you're inside the gym, the geofence is dormant. Signal/battery
 fade inside a gym is almost always **the building itself**: concrete and steel attenuate
 cellular signal, and your phone ramps up its transmit power to compensate, which drains
-the battery. That happens regardless of whether GymTracker is installed. (Wi-Fi calling
+the battery. That happens regardless of whether WorkoutTracker is installed. (Wi-Fi calling
 can help if your gym has Wi-Fi.)
 
 **Is there anything to tune to reduce pings?**

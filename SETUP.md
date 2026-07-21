@@ -1,4 +1,4 @@
-# GymTracker — Setup
+# WorkoutTracker — Setup
 
 One-time setup (~15 min). After this, every gym visit is logged automatically:
 the iPhone detects you arriving/leaving the gym, and a Google Apps Script writes a
@@ -18,7 +18,7 @@ phone's geofence is the trigger. You keep tapping into the gym exactly as you do
 ### 1. Create the Sheet + script
 
 1. Go to <https://sheets.google.com> and create a **blank spreadsheet**. Name it
-   `GymTracker`.
+   `WorkoutTracker`.
 2. In it, open **Extensions ▸ Apps Script**. This creates a script *bound* to the
    sheet (so it can write to it with no extra permissions).
 3. Delete the empty `function myFunction() {}` and **paste the entire contents of
@@ -34,7 +34,7 @@ same value into the iPhone Shortcut later.**
 
 1. In the Apps Script toolbar, choose the function **`initSetup`** and click **Run**.
 2. A consent dialog appears → **Review permissions** → pick your Google account →
-   "Google hasn't verified this app" → **Advanced ▸ Go to GymTracker (unsafe)** →
+   "Google hasn't verified this app" → **Advanced ▸ Go to WorkoutTracker (unsafe)** →
    **Allow**. (It's your own script; this is expected for personal scripts.)
 3. Open **View ▸ Logs** (or *Execution log*). You should see the `Sessions` tab and a
    new **Gym** calendar were created. Check <https://calendar.google.com> — a green
@@ -51,7 +51,7 @@ calendar. Delete that test event/row afterward.
 1. **Deploy ▸ New deployment**.
 2. Gear icon ▸ **Web app**.
 3. Set:
-   - **Description:** `GymTracker v1`
+   - **Description:** `WorkoutTracker v1`
    - **Execute as:** **Me**
    - **Who has access:** **Anyone**  *(required — your phone calls it
      unauthenticated; the SECRET is what protects it)*
@@ -66,7 +66,7 @@ calendar. Delete that test event/row afterward.
 Use the included tester (PowerShell), pasting your URL + secret:
 
 ```powershell
-cd C:\Users\mzimm\Projects\GymTracker
+cd C:\Users\mzimm\Projects\WorkoutTracker
 .\test_webhook.ps1 -Url "https://script.google.com/macros/s/XXXX/exec" -Secret "gt_REPLACE_ME" -Action both
 ```
 
@@ -102,6 +102,8 @@ See **`shortcuts.md`** for the exact, click-by-click recipe. In short you'll cre
 - Tap into the gym and work out as normal.
 - Drive home → the event's end time + duration fill in, and the Sheet row is finalized.
 - Open the calendar event whenever you like and type your workout details in the notes.
+- Calendar start/end times are rounded to the nearest 15 min; the Sheet's `start_time`/
+  `end_time`/`duration_min` columns keep the exact geofence-fire times.
 
 ## Tuning (edit `CONFIG` in `Code.gs`, then re-deploy a new version)
 
@@ -112,6 +114,7 @@ See **`shortcuts.md`** for the exact, click-by-click recipe. In short you'll cre
 | `EVENT_TITLE` | `🏋️ Gym` | Calendar event title |
 | `CALENDAR_NAME` | `Gym` | Dedicated calendar name |
 | `TIMEZONE` | `America/New_York` | Used for all date/time formatting |
+| `CAL_SNAP_MIN` | 15 | Calendar start/end times are rounded to this many minutes (the Sheet keeps exact times) |
 
 ## Troubleshooting
 

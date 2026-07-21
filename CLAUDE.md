@@ -1,4 +1,4 @@
-# GymTracker — project context for Claude
+# WorkoutTracker — project context for Claude
 
 Auto-logs every gym visit (date, start, end, duration) to a dedicated Google **Gym**
 calendar + a Google Sheet. Michael adds workout details manually in the event notes.
@@ -14,6 +14,9 @@ iPhone Shortcuts geofence (Arrive/Leave personal automations, Ask-Before-Running
 → POST `{action:start|end, secret}` to a **Google Apps Script web app** (bound to the
 Sheet, runs as Michael's account = native Calendar+Sheets, free, always-on, no
 OAuth/API keys) → creates/updates the Gym calendar event + writes the Sheet row.
+Calendar start/end times are rounded to the nearest `CAL_SNAP_MIN` (15 min) so events
+land on Google Calendar's native grid; the Sheet and the duration/discard math always
+use the exact, unrounded geofence-fire timestamps.
 
 ## Files
 - `Code.gs` — the whole Apps Script web app (`doPost` start/end, secret check, dedup on
@@ -31,15 +34,13 @@ OAuth/API keys) → creates/updates the Gym calendar event + writes the Sheet ro
 iPhone (iOS Shortcuts), Google Calendar, fully-automatic geofence (no taps), calendar +
 data log (Sheet). Dedicated "Gym" calendar (not primary). Defaults:
 `MIN_DURATION_MIN=12` (drive-by filter), `EVENT_TITLE="🏋️ Gym"`,
-`MAX_OPEN_HOURS=4`, `TIMEZONE=America/New_York`.
+`MAX_OPEN_HOURS=4`, `TIMEZONE=America/New_York`, `CAL_SNAP_MIN=15` (calendar rounding).
 
-## Status (2026-06-12)
-- **Part A (Google backend): DONE** — Michael set up the Apps Script + Google Sheet.
-  (Still confirm the Web app is *deployed* and the `/exec` URL is copied — needed for the
-  iPhone shortcuts in Part C.)
-- **Parts B & C (iPhone geofence + Shortcuts): TODO** — to be done on the MacBook/iPhone
-  per `shortcuts.md`. This is the remaining work.
-- Not yet end-to-end tested from the phone.
+## Status (2026-07-21)
+- **End-to-end working in daily use.** Parts A/B/C (Apps Script backend, gym pin, iPhone
+  Shortcuts + geofence automations) are all live; visits log automatically with no issues.
+- Calendar event times are rounded to the nearest 15 min (added 2026-07-21) — previously
+  the exact geofence-fire timestamps were written straight to the calendar.
 
 ## Gotchas
 - **PowerShell 5.1 + non-ASCII:** the Write tool writes UTF-8 without BOM, which PS 5.1

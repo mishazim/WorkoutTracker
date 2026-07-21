@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Smoke-test the deployed GymTracker web app from your PC, simulating the POSTs
+    Smoke-test the deployed WorkoutTracker web app from your PC, simulating the POSTs
     the iPhone would send on arrive/leave.
 
 .EXAMPLE
