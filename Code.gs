@@ -13,8 +13,8 @@
  *        MIN_DURATION_MIN are discarded (drive-by / geofence false start).
  *
  * Calendar times are rounded to the nearest 15 minutes (Google Calendar's native
- * snap increment) so events land cleanly on the grid; the Sheet keeps the exact
- * geofence-fired timestamps for accurate duration tracking.
+ * snap increment) so events land cleanly on the grid; the exact geofence-fired
+ * timestamps are kept in the Sheet and written into the event's description.
  *
  * Why no the gym integration: the gym has no public API (white-label
  * member app), so the iPhone geofence is the trigger. You still tap into
@@ -34,6 +34,9 @@ const CONFIG = {
   TIMEZONE: 'America/New_York',  // used for all date/time formatting
 
   EVENT_TITLE: '🏋️ Gym',  // 🏋️ Gym
+  // Retitles an event whose "end" never arrived, so it can't be mistaken for a
+  // real measured session when you review the calendar.
+  EVENT_TITLE_ABANDONED: '⚠️ Gym (no exit detected)',
   MIN_DURATION_MIN: 12,          // shorter visits are treated as false starts
   MAX_OPEN_HOURS: 4,             // an open session older than this is abandoned
   TENTATIVE_LEN_MIN: 60,         // placeholder event length until "end" arrives
@@ -47,11 +50,23 @@ const HEADERS = [
 // 1-based column positions (must match HEADERS order).
 const COL = { ID: 1, DATE: 2, DAY: 3, START: 4, END: 5, DUR: 6, STATUS: 7, EVENT: 8, NOTES: 9 };
 
-const DESC_IN_PROGRESS =
-  'Auto-started by WorkoutTracker. Add your workout details here.\n\nStatus: in progress…';
-function descDone_(durMin) {
-  return 'Auto-logged by WorkoutTracker. Add your workout details here.\n\nDuration: ' +
-    durMin + ' min.';
+// The event's own start/end are snapped to the 15-min grid, so both descriptions
+// carry the exact geofence-fired times as the authoritative record.
+function descOpen_(start) {
+  return 'Auto-started by WorkoutTracker. Add your workout details here.\n\n' +
+    'Arrived: ' + fmtTime_(start) + '\n\nStatus: in progress…';
+}
+function descDone_(start, end, durMin) {
+  return 'Auto-logged by WorkoutTracker. Add your workout details here.\n\n' +
+    'Actual: ' + fmtTime_(start) + '–' + fmtTime_(end) + ' (' + durMin + ' min)\n' +
+    'Event times are snapped to the nearest ' + CONFIG.CAL_SNAP_MIN + ' min.';
+}
+function descAbandoned_(start) {
+  return 'Auto-started by WorkoutTracker, but the Leave geofence never fired, so the ' +
+    'end time is unknown.\n\n' +
+    'Arrived: ' + fmtTime_(start) + '\n' +
+    'This block is the ' + CONFIG.TENTATIVE_LEN_MIN + '-min placeholder length, NOT a ' +
+    'measured duration — edit it by hand if you want an accurate record.';
 }
 
 // --- HTTP entry points -----------------------------------------------------
@@ -87,7 +102,7 @@ function handleStart_(now) {
   var sheet = getSheet_();
   var cal = getCalendar_();
 
-  closeStaleOpen_(sheet, now);
+  closeStaleOpen_(sheet, cal, now);
 
   // Dedup: if a recent session is already open (geofence flapping), do nothing.
   var open = findOpenRow_(sheet);
@@ -100,7 +115,7 @@ function handleStart_(now) {
 
   var calStart = roundToNearest15_(now);
   var tentEnd = new Date(calStart.getTime() + CONFIG.TENTATIVE_LEN_MIN * 60000);
-  var ev = cal.createEvent(CONFIG.EVENT_TITLE, calStart, tentEnd, { description: DESC_IN_PROGRESS });
+  var ev = cal.createEvent(CONFIG.EVENT_TITLE, calStart, tentEnd, { description: descOpen_(now) });
 
   sheet.appendRow([
     fmtId_(now), fmtDate_(now), fmtDay_(now), now, '', '', 'OPEN', ev.getId(), '',
@@ -142,7 +157,7 @@ function handleEnd_(now) {
     var calEnd = roundToNearest15_(now);
     if (calEnd <= calStart) calEnd = new Date(calStart.getTime() + CONFIG.CAL_SNAP_MIN * 60000);
     ev.setTime(calStart, calEnd);
-    ev.setDescription(descDone_(durMin));
+    ev.setDescription(descDone_(start, now, durMin));
   }
   setRow_(sheet, open.rowIndex, { end: now, duration: durMin, status: 'LOGGED' });
 
@@ -185,13 +200,21 @@ function findOpenRow_(sheet) {
   return null;
 }
 
-function closeStaleOpen_(sheet, now) {
+function closeStaleOpen_(sheet, cal, now) {
   var data = sheet.getDataRange().getValues();
   for (var i = 1; i < data.length; i++) {
     if (String(data[i][COL.STATUS - 1]).toUpperCase() === 'OPEN') {
       var st = toDate_(data[i][COL.START - 1]);
       if ((now - st) / 3600000 >= CONFIG.MAX_OPEN_HOURS) {
         sheet.getRange(i + 1, COL.STATUS).setValue('ABANDONED (no exit)');
+        // The event is still sitting on the calendar with the tentative placeholder
+        // length and an "in progress…" note; flag it so it reads as unmeasured.
+        var evId = data[i][COL.EVENT - 1];
+        var ev = evId ? safeGetEvent_(cal, evId) : null;
+        if (ev) {
+          ev.setTitle(CONFIG.EVENT_TITLE_ABANDONED);
+          ev.setDescription(descAbandoned_(st));
+        }
       }
     }
   }

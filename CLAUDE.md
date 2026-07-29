@@ -16,12 +16,17 @@ Sheet, runs as Michael's account = native Calendar+Sheets, free, always-on, no
 OAuth/API keys) → creates/updates the Gym calendar event + writes the Sheet row.
 Calendar start/end times are rounded to the nearest `CAL_SNAP_MIN` (15 min) so events
 land on Google Calendar's native grid; the Sheet and the duration/discard math always
-use the exact, unrounded geofence-fire timestamps.
+use the exact, unrounded geofence-fire timestamps, and those exact times are also
+written into the event description (`Actual: 5:07 PM–6:41 PM (94 min)`).
 
 ## Files
 - `Code.gs` — the whole Apps Script web app (`doPost` start/end, secret check, dedup on
   re-entry, stale-session auto-close, <12 min discard deletes the event). `initSetup()`
   creates calendar+tab; `selfTest()` simulates a visit. CONFIG block at top.
+  When the Leave geofence never fires, `closeStaleOpen_()` marks the Sheet row
+  `ABANDONED (no exit)` **and** retitles the orphaned event to
+  `EVENT_TITLE_ABANDONED` with a description saying the block is the
+  `TENTATIVE_LEN_MIN` placeholder, not a measured duration.
 - `SETUP.md` — Google side: paste `Code.gs`, run `initSetup`, deploy as Web app
   (Execute as Me / Anyone), copy `/exec` URL.
 - `shortcuts.md` — exact click-by-click for the 2 Shortcuts (Gym Arrive/Leave) + 2
@@ -34,13 +39,20 @@ use the exact, unrounded geofence-fire timestamps.
 iPhone (iOS Shortcuts), Google Calendar, fully-automatic geofence (no taps), calendar +
 data log (Sheet). Dedicated "Gym" calendar (not primary). Defaults:
 `MIN_DURATION_MIN=12` (drive-by filter), `EVENT_TITLE="🏋️ Gym"`,
-`MAX_OPEN_HOURS=4`, `TIMEZONE=America/New_York`, `CAL_SNAP_MIN=15` (calendar rounding).
+`MAX_OPEN_HOURS=4`, `TIMEZONE=America/New_York`, `CAL_SNAP_MIN=15` (calendar rounding),
+`EVENT_TITLE_ABANDONED="⚠️ Gym (no exit detected)"`. Rounding policy is
+**nearest-15 on both ends** (chosen over floor/ceil variants for smallest average error).
 
-## Status (2026-07-21)
+## Status (2026-07-29)
 - **End-to-end working in daily use.** Parts A/B/C (Apps Script backend, gym pin, iPhone
   Shortcuts + geofence automations) are all live; visits log automatically with no issues.
-- Calendar event times are rounded to the nearest 15 min (added 2026-07-21) — previously
-  the exact geofence-fire timestamps were written straight to the calendar.
+- Calendar event times are rounded to the nearest 15 min, the exact times are written into
+  the event description, and abandoned sessions get flagged on the calendar.
+- **Deployed as Version 3 (2026-07-29).** The 15-min rounding was committed on 2026-07-21
+  but never published — the live web app was still Version 1 (2026-06-12) until now.
+  **Editing `Code.gs` changes nothing until you publish:** Deploy ▸ Manage deployments ▸ ✏️
+  ▸ Version: **New version** ▸ Deploy (keeps the same Deployment ID and `/exec` URL).
+  Liveness check: open the `/exec` URL — `doGet` returns `{"service":"WorkoutTracker",...}`.
 
 ## Gotchas
 - **PowerShell 5.1 + non-ASCII:** the Write tool writes UTF-8 without BOM, which PS 5.1
