@@ -31,6 +31,7 @@ const CONFIG = {
 
   CALENDAR_NAME: 'Gym',          // dedicated calendar; auto-created if missing
   SHEET_TAB: 'Sessions',         // tab in the bound spreadsheet
+  LOG_TAB: 'Log',                // one row per incoming request, accepted or not
   TIMEZONE: 'America/New_York',  // used for all date/time formatting
 
   EVENT_TITLE: '🏋️ Gym',  // 🏋️ Gym
@@ -76,23 +77,48 @@ function doGet() {
 }
 
 function doPost(e) {
+  var raw = (e && e.postData && e.postData.contents) || '';
+  var action = '';
+  var res;
   try {
-    var body = {};
-    if (e && e.postData && e.postData.contents) {
-      body = JSON.parse(e.postData.contents);
-    }
+    // iOS Shortcuts' Text action easily picks up a stray line break inside a value,
+    // which is invalid JSON; control characters are never meaningful here, so drop them.
+    var body = raw ? JSON.parse(raw.replace(/[\u0000-\u001f]/g, '')) : {};
+    action = String(body.action || '').toLowerCase();
     if (body.secret !== CONFIG.SECRET) {
-      return json_({ ok: false, error: 'unauthorized' });
-    }
-    var action = String(body.action || '').toLowerCase();
-    var now = body.time ? new Date(body.time) : new Date();
-    if (isNaN(now.getTime())) now = new Date();
+      res = { ok: false, error: 'unauthorized' };
+    } else {
+      var now = body.time ? new Date(body.time) : new Date();
+      if (isNaN(now.getTime())) now = new Date();
 
-    if (action === 'start') return handleStart_(now);
-    if (action === 'end') return handleEnd_(now);
-    return json_({ ok: false, error: 'unknown action: ' + action });
+      if (action === 'start') res = handleStart_(now);
+      else if (action === 'end') res = handleEnd_(now);
+      else res = { ok: false, error: 'unknown action: ' + action };
+    }
   } catch (err) {
-    return json_({ ok: false, error: String(err) });
+    res = { ok: false, error: String(err) };
+  }
+  logRequest_(action, raw.length, res);
+  return json_(res);
+}
+
+// Every POST (including rejected ones) gets a row in the Log tab, so a visit that
+// didn't log can be traced to what the phone actually sent. Never records the secret.
+function logRequest_(action, bodyLen, res) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName(CONFIG.LOG_TAB);
+    if (!sh) {
+      sh = ss.insertSheet(CONFIG.LOG_TAB);
+      sh.appendRow(['received', 'action', 'body_chars', 'ok', 'result', 'detail']);
+      sh.setFrozenRows(1);
+    }
+    sh.appendRow([
+      new Date(), action || '(none)', bodyLen, res.ok,
+      res.status || 'rejected', res.error || res.message || '',
+    ]);
+  } catch (err) {
+    console.error('logRequest_ failed: ' + err);
   }
 }
 
@@ -107,10 +133,10 @@ function handleStart_(now) {
   // Dedup: if a recent session is already open (geofence flapping), do nothing.
   var open = findOpenRow_(sheet);
   if (open && (now - toDate_(open.start)) / 3600000 < CONFIG.MAX_OPEN_HOURS) {
-    return json_({
+    return {
       ok: true, action: 'start', status: 'already_open',
       message: 'Session already in progress since ' + fmtTime_(toDate_(open.start)),
-    });
+    };
   }
 
   var calStart = roundToNearest15_(now);
@@ -121,22 +147,25 @@ function handleStart_(now) {
     fmtId_(now), fmtDate_(now), fmtDay_(now), now, '', '', 'OPEN', ev.getId(), '',
   ]);
 
-  return json_({
+  return {
     ok: true, action: 'start', status: 'started',
     message: '🏋️ Gym session started at ' + fmtTime_(now),
-  });
+  };
 }
 
 function handleEnd_(now) {
   var sheet = getSheet_();
   var cal = getCalendar_();
 
+  // A Leave that arrives after a missed one must not close a days-old session.
+  closeStaleOpen_(sheet, cal, now);
+
   var open = findOpenRow_(sheet);
   if (!open) {
-    return json_({
+    return {
       ok: true, action: 'end', status: 'no_open_session',
       message: 'No open gym session to close.',
-    });
+    };
   }
 
   var start = toDate_(open.start);
@@ -146,10 +175,10 @@ function handleEnd_(now) {
   if (durMin < CONFIG.MIN_DURATION_MIN) {
     if (ev) ev.deleteEvent();
     setRow_(sheet, open.rowIndex, { end: now, duration: durMin, status: 'DISCARDED (too short)' });
-    return json_({
+    return {
       ok: true, action: 'end', status: 'discarded',
       message: 'Visit too short (' + durMin + ' min) — discarded.',
-    });
+    };
   }
 
   if (ev) {
@@ -161,11 +190,11 @@ function handleEnd_(now) {
   }
   setRow_(sheet, open.rowIndex, { end: now, duration: durMin, status: 'LOGGED' });
 
-  return json_({
+  return {
     ok: true, action: 'end', status: 'logged',
     message: '✅ Gym session logged: ' + durMin + ' min (' +
       fmtTime_(start) + '–' + fmtTime_(now) + ')',
-  });
+  };
 }
 
 // --- Sheet / Calendar helpers ----------------------------------------------
@@ -263,7 +292,7 @@ function initSetup() {
 
 /** Simulate a full visit from the editor (start, then end ~MIN+1 min ago). */
 function selfTest() {
-  Logger.log(handleStart_(new Date(Date.now() - (CONFIG.MIN_DURATION_MIN + 1) * 60000))
-    .getContent());
-  Logger.log(handleEnd_(new Date()).getContent());
+  Logger.log(JSON.stringify(
+    handleStart_(new Date(Date.now() - (CONFIG.MIN_DURATION_MIN + 1) * 60000))));
+  Logger.log(JSON.stringify(handleEnd_(new Date())));
 }

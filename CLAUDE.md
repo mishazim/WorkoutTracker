@@ -43,9 +43,16 @@ data log (Sheet). Dedicated "Gym" calendar (not primary). Defaults:
 `EVENT_TITLE_ABANDONED="⚠️ Gym (no exit detected)"`. Rounding policy is
 **nearest-15 on both ends** (chosen over floor/ceil variants for smallest average error).
 
-## Status (2026-07-29)
-- **End-to-end working in daily use.** Parts A/B/C (Apps Script backend, gym pin, iPhone
-  Shortcuts + geofence automations) are all live; visits log automatically with no issues.
+## Status (2026-10-06)
+- **Leave never logged a real visit from 2026-06-13 to 2026-10-02** (all `ABANDONED (no
+  exit)`). Cause: the iPhone `Gym Leave` Text action has a stray line break after `end`,
+  making the body invalid JSON, so every Leave was rejected. Version 5 (2026-10-06) strips
+  control characters before parsing; a real geofence-triggered visit hasn't confirmed it yet.
+- **`Log` tab (Version 4, 2026-10-06):** `doPost` appends one row per request, accepted
+  or rejected (time, action, body length, result, detail — never the secret). Check it
+  first whenever a visit fails to log. `handleEnd_` also closes stale open sessions
+  first, so a late Leave can't log a days-long session.
+- The live `/exec` URL is recorded in the gitignored `secret.local.txt`.
 - Calendar event times are rounded to the nearest 15 min, the exact times are written into
   the event description, and abandoned sessions get flagged on the calendar.
 - **Deployed as Version 3 (2026-07-29).** The 15-min rounding was committed on 2026-07-21
