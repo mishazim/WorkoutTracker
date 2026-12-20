@@ -4,10 +4,10 @@ Auto-logs every gym visit (date, start, end, duration) to a dedicated Google **G
 calendar + a Google Sheet. Michael adds workout details manually in the event notes.
 
 ## Why this design
-Michael goes to **the gym**, which has **NO public API** (it's a white-label
+Michael goes to **a gym**, which has **NO public API** (it's a white-label
 member app), so we can't hook the check-in. The trigger is instead the **iPhone
 geofence** (Arrive = start, Leave = end) — more reliable than the API would've been.
-Michael still taps into the gym normally; that is not the software trigger.
+Michael still checks in at the gym normally; that is not the software trigger.
 
 ## Architecture
 iPhone Shortcuts geofence (Arrive/Leave personal automations, Ask-Before-Running OFF)
@@ -33,7 +33,7 @@ written into the event description (`Actual: 5:07 PM–6:41 PM (94 min)`).
   geofence automations.
 - `NEXT_STEPS.md` — the running checklist.
 - `test_webhook.ps1` — PowerShell tester that POSTs start/end to the deployed URL.
-- `README.md` — overview + the gym no-API rationale.
+- `README.md` — overview + gym-app no-API rationale.
 
 ## Locked decisions
 iPhone (iOS Shortcuts), Google Calendar, fully-automatic geofence (no taps), calendar +

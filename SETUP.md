@@ -8,8 +8,8 @@ session to a dedicated **Gym** calendar and a Google Sheet.
 iPhone geofence (Arrive / Leave)  ──►  Apps Script web app  ──►  Gym calendar + Sheet
 ```
 
-There is **no the gym integration** — the gym has no public API, so the
-phone's geofence is the trigger. You keep tapping into the gym exactly as you do now.
+There is **no gym-app integration** — the gym has no public API, so the
+phone's geofence is the trigger. You keep checking in at the gym exactly as you do now.
 
 ---
 
@@ -76,8 +76,8 @@ You should get `started` then `logged` JSON back, and see the event + row appear
 
 ## Part B — Find your gym's coordinates
 
-You'll need your the gym location for the geofence. Easiest: open Apple Maps, search
-your the gym branch, and use that pin when creating the automation in Part C
+You'll need your gym's location for the geofence. Easiest: open Apple Maps, search
+your gym, and use that pin when creating the automation in Part C
 (the Shortcuts automation lets you drop a pin and choose a radius). No coordinates to
 copy by hand.
 
@@ -99,7 +99,7 @@ See **`shortcuts.md`** for the exact, click-by-click recipe. In short you'll cre
 ## Daily use
 
 - Drive to the gym → a `🏋️ Gym` event starts on your Gym calendar.
-- Tap into the gym and work out as normal.
+- Check in at the gym and work out as normal.
 - Drive home → the event's end time + duration fill in, and the Sheet row is finalized.
 - Open the calendar event whenever you like and type your workout details in the notes.
 - Calendar start/end times are rounded to the nearest 15 min; the Sheet's `start_time`/
@@ -124,5 +124,5 @@ See **`shortcuts.md`** for the exact, click-by-click recipe. In short you'll cre
 - **`unauthorized` response:** the Shortcut's secret doesn't match `CONFIG.SECRET`.
 - **Duplicate events:** geofence flapping — handled server-side (a second `start`
   within `MAX_OPEN_HOURS` is ignored), but you can also widen the geofence radius.
-- **Multiple the gym branches:** add another "Arrive/Leave" automation per location,
+- **Multiple gym branches:** add another "Arrive/Leave" automation per location,
   all pointing at the same two Shortcuts.

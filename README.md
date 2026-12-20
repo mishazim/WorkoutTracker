@@ -22,11 +22,11 @@ iPhone geofence (Arrive / Leave)  ──►  Apps Script web app  ──►  Gym
 No servers to host, no API keys, no monthly cost — Apps Script runs as you and has
 native Calendar + Sheets access.
 
-## Why not the the gym app?
+## Why not the gym's app?
 
-the gym has **no public API** — its member app is a white-label member
+The gym has **no public API** — its member app is a white-label
 product with no developer hooks, and even its own visit counter is unreliable. So the
-phone's geofence is the trigger instead. You keep tapping into the gym exactly as you
+phone's geofence is the trigger instead. You keep checking in at the gym exactly as you
 do today; WorkoutTracker just runs alongside it. The geofence also naturally handles the
 *leave* detection you wanted for ending the session.
 

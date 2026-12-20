@@ -58,7 +58,7 @@ identical.
 Shortcuts app ▸ **Automation** tab ▸ **+** ▸ **Create Personal Automation**.
 
 1. Choose **Arrive**.
-2. **Location:** tap **Choose**, search your **the gym** branch, drop the pin.
+2. **Location:** tap **Choose**, search your gym, drop the pin.
 3. **Radius:** drag to a tight radius around the building (~100-150 m). Smaller = fewer
    false starts; too small can miss. 100 m is a good start.
 4. **Time Range:** leave **Any Time** (or restrict to your usual gym hours to cut false
@@ -95,5 +95,5 @@ Repeat step 3, but:
   The session start/end use the moment the automation actually fires.
 - If you only briefly stop near the gym, the **12-minute minimum** (server-side)
   discards it automatically — no calendar clutter.
-- Visiting a different the gym branch? Add another Arrive + Leave automation for that
+- Visiting a different gym branch? Add another Arrive + Leave automation for that
   location, both pointing at the same `Gym Arrive` / `Gym Leave` shortcuts.

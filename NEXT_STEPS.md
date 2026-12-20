@@ -24,7 +24,7 @@ Detailed walkthroughs live in `SETUP.md` and `shortcuts.md`.
 ## 3. iPhone side (~7 min) — see `shortcuts.md`
 - [x] Build Shortcut **`Gym Arrive`** (POST `{"action":"start","secret":"…"}` to the URL).
 - [x] Build Shortcut **`Gym Leave`** (same, but `"action":"end"`).
-- [x] Automation: **When I Arrive** at the the gym pin (~100 m radius) → run `Gym Arrive`,
+- [x] Automation: **When I Arrive** at the gym pin (~100 m radius) → run `Gym Arrive`,
       **Ask Before Running OFF**.
 - [x] Automation: **When I Leave** that pin → run `Gym Leave`, **Ask Before Running OFF**.
 - [x] Settings ▸ Privacy & Security ▸ Location Services ▸ Shortcuts → **Always**.
@@ -56,6 +56,6 @@ geofence trigger that hits the same `/exec` URL. Options to evaluate:
 - [ ] Update `README.md` so it no longer implies iPhone-only.
 
 ## Optional / not done yet
-- Single the gym branch assumed; add more Arrive/Leave automations for other locations.
+- Single gym branch assumed; add more Arrive/Leave automations for other locations.
 - Repo is **public** at https://github.com/mishazim/WorkoutTracker (committed secret was
   scrubbed; real secret lives only in the gitignored `secret.local.txt`).

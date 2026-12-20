@@ -16,8 +16,7 @@
  * snap increment) so events land cleanly on the grid; the exact geofence-fired
  * timestamps are kept in the Sheet and written into the event's description.
  *
- * Why no the gym integration: the gym has no public API (white-label
- * member app), so the iPhone geofence is the trigger. You still tap into
+ * Why no gym-app integration: the gym's member app has no public API, so the iPhone geofence is the trigger. You still check in at
  * the gym as usual.
  *
  * One-time: run initSetup() from the editor once to create the Sheet tab + the
